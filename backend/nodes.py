@@ -24,6 +24,20 @@ from llm import get_llm
 llm = get_llm()
 
 
+def extract_text(content) -> str:
+    """Extract plain text from an LLM response content field.
+
+    Some models return content as a list of typed blocks rather than a plain
+    string. This helper handles both cases so nodes always store a str.
+    """
+    if isinstance(content, list):
+        return ''.join(
+            block.get('text', '') if isinstance(block, dict) else str(block)
+            for block in content
+        )
+    return content
+
+
 def generate_outline(state: NoteState) -> dict:
     """Node 1 — Generate a structured outline from the topic.
 
@@ -31,7 +45,7 @@ def generate_outline(state: NoteState) -> dict:
     Writes: state['outline']
     """
     response = llm.invoke(outline_prompt(state['topic']))
-    return {'outline': response.content}
+    return {'outline': extract_text(response.content)}
 
 
 def generate_notes(state: NoteState) -> dict:
@@ -45,7 +59,7 @@ def generate_notes(state: NoteState) -> dict:
     set by the time this node runs, but .get() satisfies the type checker.
     """
     response = llm.invoke(notes_prompt(state['topic'], state.get('outline', '')))
-    return {'notes': response.content}
+    return {'notes': extract_text(response.content)}
 
 
 def generate_summary(state: NoteState) -> dict:
@@ -55,4 +69,4 @@ def generate_summary(state: NoteState) -> dict:
     Writes: state['summary']
     """
     response = llm.invoke(summary_prompt(state['topic'], state.get('notes', '')))
-    return {'summary': response.content}
+    return {'summary': extract_text(response.content)}

@@ -3,19 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Note Generator</title>
+  <title>Sequential Knowledge Synthesizer</title>
   <style>
-    /* ── Reset ──────────────────────────────────────────────────────────────
-       Remove default browser margins, padding, and ensure consistent sizing
-       across all elements using border-box. */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── Page layout ────────────────────────────────────────────────────────
-       Dark background, centered content column, full viewport height. */
     body {
       font-family: 'Segoe UI', system-ui, sans-serif;
-      background: #0f1117;
-      color: #e2e8f0;
+      background: #f8fafc;
+      color: #1e293b;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -23,8 +18,7 @@
       padding: 48px 16px;
     }
 
-    /* ── Header ─────────────────────────────────────────────────────────────
-       Title with a purple gradient and a muted subtitle beneath it. */
+    /* ── Header ────────────────────────────────────────────────────────────── */
     header {
       text-align: center;
       margin-bottom: 40px;
@@ -32,95 +26,140 @@
 
     header h1 {
       font-size: 2rem;
-      font-weight: 700;
-      /* Gradient text: clipped to the text shape using background-clip */
-      background: linear-gradient(135deg, #6366f1, #a855f7);
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+      color: #4f46e5;
+      letter-spacing: -0.5px;
     }
 
     header p {
       margin-top: 8px;
-      color: #94a3b8;
+      color: #64748b;
       font-size: 0.95rem;
     }
 
-    /* ── Card ───────────────────────────────────────────────────────────────
-       The main container that holds the input and results. Max width keeps
-       it readable on wide screens. */
+    /* ── Card ──────────────────────────────────────────────────────────────── */
     .card {
-      background: #1e2130;
-      border: 1px solid #2d3148;
-      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
       padding: 32px;
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
     }
 
-    /* ── Input row ──────────────────────────────────────────────────────────
-       Text field and button sit side by side using flexbox. */
+    /* ── Input row ─────────────────────────────────────────────────────────── */
     .input-group {
       display: flex;
       gap: 12px;
     }
 
     input[type="text"] {
-      flex: 1;                  /* Takes all remaining space beside the button */
-      background: #0f1117;
-      border: 1px solid #2d3148;
-      border-radius: 10px;
+      flex: 1;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
       padding: 12px 16px;
-      color: #e2e8f0;
+      color: #1e293b;
       font-size: 1rem;
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    /* Highlight the input border when focused */
-    input[type="text"]:focus { border-color: #6366f1; }
-    input[type="text"]::placeholder { color: #475569; }
+    input[type="text"]:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
 
-    /* ── Generate button ────────────────────────────────────────────────────
-       Gradient background matching the header. Fades on hover, greyed when
-       disabled (during the API call to prevent double submissions). */
+    input[type="text"]::placeholder { color: #94a3b8; }
+
     button {
-      background: linear-gradient(135deg, #6366f1, #a855f7);
+      background: #4f46e5;
       color: #fff;
       border: none;
-      border-radius: 10px;
-      padding: 12px 24px;
+      border-radius: 12px;
+      padding: 12px 26px;
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.2s;
-      white-space: nowrap;    /* Prevent "Generate" from wrapping to two lines */
+      transition: background 0.2s, transform 0.15s;
+      white-space: nowrap;
     }
 
-    button:hover    { opacity: 0.85; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:hover    { background: #4338ca; transform: translateY(-1px); }
+    button:active   { transform: translateY(0); }
+    button:disabled { background: #a5b4fc; cursor: not-allowed; transform: none; }
 
-    /* ── Loading spinner ────────────────────────────────────────────────────
-       A circular CSS spinner shown while the API request is in flight.
-       Hidden by default; shown via JS during the fetch call. */
-    .spinner {
+    /* ── Pipeline loading animation ────────────────────────────────────────── */
+    /* Represents the sequential: Outline → Notes → Summary pipeline */
+    .pipeline {
       display: none;
-      margin: 32px auto 0;
-      width: 36px;
-      height: 36px;
-      border: 3px solid #2d3148;
-      border-top-color: #6366f1;  /* Only one side is coloured → creates spin effect */
+      margin: 36px auto 0;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pipeline-steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    .pipe-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pipe-box {
+      width: 90px;
+      padding: 8px 0;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: center;
+      border: 2px solid;
+      opacity: 0.25;
+      transition: opacity 0.3s;
+    }
+
+    .pipe-box.outline-box  { color: #4f46e5; border-color: #4f46e5; background: #eef2ff; }
+    .pipe-box.notes-box    { color: #0d9488; border-color: #0d9488; background: #f0fdfa; }
+    .pipe-box.summary-box  { color: #ea580c; border-color: #ea580c; background: #fff7ed; }
+
+    .pipe-arrow {
+      font-size: 1.1rem;
+      color: #cbd5e1;
+      padding: 0 6px;
+      margin-bottom: 22px;
+    }
+
+    @keyframes stepActive {
+      0%   { opacity: 1; transform: scale(1.04); }
+      60%  { opacity: 1; transform: scale(1.04); }
+      100% { opacity: 0.25; transform: scale(1); }
+    }
+
+    .pipe-dot {
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      background: #cbd5e1;
     }
 
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .pipeline-label {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      letter-spacing: 0.03em;
+    }
 
-    /* ── Results container ──────────────────────────────────────────────────
-       Hidden by default. JS removes the 'hidden' class once results arrive.
-       Three sections (outline, notes, summary) stacked vertically. */
+    /* ── Results ───────────────────────────────────────────────────────────── */
     .results {
-      display: none;
       margin-top: 32px;
       display: flex;
       flex-direction: column;
@@ -129,71 +168,90 @@
 
     .results.hidden { display: none; }
 
-    /* ── Individual result section ──────────────────────────────────────────
-       Each section has a labelled header and a body for the content. */
-    .section {
-      background: #0f1117;
-      border: 1px solid #2d3148;
-      border-radius: 12px;
-      overflow: hidden;
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
+    .section {
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.05);
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .section:nth-child(1) { animation-delay: 0.05s; border: 1.5px solid #c7d2fe; }
+    .section:nth-child(2) { animation-delay: 0.15s; border: 1.5px solid #99f6e4; }
+    .section:nth-child(3) { animation-delay: 0.25s; border: 1.5px solid #fed7aa; }
+
+    /* Each section header has its own distinct solid color */
     .section-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px 16px;
-      border-bottom: 1px solid #2d3148;
-      background: #161825;
+      padding: 11px 16px;
+      border-bottom: 1.5px solid transparent;
     }
 
-    /* Coloured dot acting as a visual label for each section */
+    .section:nth-child(1) .section-header {
+      background: #eef2ff;
+      border-bottom-color: #c7d2fe;
+    }
+    .section:nth-child(2) .section-header {
+      background: #f0fdfa;
+      border-bottom-color: #99f6e4;
+    }
+    .section:nth-child(3) .section-header {
+      background: #fff7ed;
+      border-bottom-color: #fed7aa;
+    }
+
     .section-header .dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
     }
 
-    .dot-outline  { background: #6366f1; }   /* Indigo for Outline */
-    .dot-notes    { background: #a855f7; }   /* Purple for Notes */
-    .dot-summary  { background: #ec4899; }   /* Pink for Summary */
+    .dot-outline { background: #4f46e5; }
+    .dot-notes   { background: #0d9488; }
+    .dot-summary { background: #ea580c; }
 
     .section-header span {
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #94a3b8;
+      letter-spacing: 0.1em;
     }
 
-    /* ── Section body ───────────────────────────────────────────────────────
-       Renders the markdown-converted HTML from the LLM response. */
+    .section:nth-child(1) .section-header span { color: #4338ca; }
+    .section:nth-child(2) .section-header span { color: #0f766e; }
+    .section:nth-child(3) .section-header span { color: #c2410c; }
+
     .section-body {
-      padding: 16px;
+      padding: 18px 20px;
       font-size: 0.95rem;
-      line-height: 1.75;
-      color: #cbd5e1;
+      line-height: 1.8;
+      color: #334155;
+      background: #ffffff;
     }
 
-    /* Styles for HTML elements produced by renderMarkdown() */
     .section-body ul { padding-left: 20px; margin: 6px 0; }
     .section-body li { margin: 4px 0; }
     .section-body p  { margin: 6px 0; }
     .section-body h1, .section-body h2, .section-body h3 {
-      color: #e2e8f0;
+      color: #1e293b;
       margin: 12px 0 6px;
     }
 
-    /* ── Error box ──────────────────────────────────────────────────────────
-       Shown when the fetch request fails (network error, server error, etc.) */
+    /* ── Error box ─────────────────────────────────────────────────────────── */
     .error {
       display: none;
       margin-top: 20px;
       padding: 12px 16px;
-      background: #2a1a1a;
-      border: 1px solid #7f1d1d;
-      border-radius: 10px;
-      color: #fca5a5;
+      background: #fff1f2;
+      border: 1.5px solid #fecdd3;
+      border-radius: 12px;
+      color: #e11d48;
       font-size: 0.9rem;
     }
   </style>
@@ -201,29 +259,42 @@
 <body>
 
   <header>
-    <h1>Note Generator</h1>
+    <h1>Sequential Knowledge Synthesizer</h1>
     <p>Enter a topic and get a structured outline, detailed notes, and a summary.</p>
   </header>
 
-  <!-- ── Main card ──────────────────────────────────────────────────────── -->
   <div class="card">
 
-    <!-- Input row: text field + button -->
     <div class="input-group">
       <input type="text" id="topicInput" placeholder="e.g. Quantum Computing, The Roman Empire..." />
       <button id="generateBtn" onclick="generateNote()">Generate</button>
     </div>
 
-    <!-- Spinner: visible only while API call is in progress -->
-    <div class="spinner" id="spinner"></div>
+    <!-- Pipeline animation: visually shows the 3-step synthesis in progress -->
+    <div class="pipeline" id="pipeline">
+      <div class="pipeline-steps">
+        <div class="pipe-step">
+          <div class="pipe-box outline-box" id="step-outline">Outline</div>
+          <div class="pipe-dot"></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-box notes-box" id="step-notes">Notes</div>
+          <div class="pipe-dot"></div>
+        </div>
+        <div class="pipe-arrow">→</div>
+        <div class="pipe-step">
+          <div class="pipe-box summary-box" id="step-summary">Summary</div>
+          <div class="pipe-dot"></div>
+        </div>
+      </div>
+      <div class="pipeline-label">Synthesizing knowledge…</div>
+    </div>
 
-    <!-- Error message: visible only when something goes wrong -->
     <div class="error" id="error"></div>
 
-    <!-- Results: hidden until the API returns successfully -->
     <div class="results hidden" id="results">
 
-      <!-- Outline section -->
       <div class="section">
         <div class="section-header">
           <div class="dot dot-outline"></div>
@@ -232,7 +303,6 @@
         <div class="section-body" id="outline"></div>
       </div>
 
-      <!-- Notes section -->
       <div class="section">
         <div class="section-header">
           <div class="dot dot-notes"></div>
@@ -241,7 +311,6 @@
         <div class="section-body" id="notes"></div>
       </div>
 
-      <!-- Summary section -->
       <div class="section">
         <div class="section-header">
           <div class="dot dot-summary"></div>
@@ -254,107 +323,98 @@
   </div>
 
   <script>
-    // Relative URL — works regardless of which port the server runs on,
-    // because the frontend is served by the same FastAPI server as the API.
     const API_URL = '/generate_note';
 
-    /**
-     * renderMarkdown(text)
-     *
-     * Converts a subset of Markdown syntax to HTML so the LLM's formatted
-     * output is displayed properly instead of as raw symbols.
-     *
-     * Steps (in order):
-     *   1. Escape HTML special chars (&, <, >) to prevent XSS injection.
-     *   2. Convert **bold** → <strong>
-     *   3. Convert # / ## / ### headings → <h1> / <h2> / <h3>
-     *   4. Convert * bullet and 1. numbered list items → <li>
-     *   5. Wrap consecutive <li> elements in <ul>
-     *   6. Convert blank lines → paragraph breaks
-     *   7. Wrap remaining plain lines in <p>
-     */
+    /* ── Pipeline animation ────────────────────────────────────────────────── */
+    const STEPS = ['step-outline', 'step-notes', 'step-summary'];
+    let pipeInterval = null;
+    let pipeIndex = 0;
+
+    function startPipeline() {
+      pipeIndex = 0;
+      STEPS.forEach(id => document.getElementById(id).style.opacity = '0.25');
+      document.getElementById('pipeline').style.display = 'flex';
+
+      pipeInterval = setInterval(() => {
+        // Dim all, highlight current
+        STEPS.forEach(id => {
+          const el = document.getElementById(id);
+          el.style.opacity = '0.25';
+          el.style.transform = 'scale(1)';
+        });
+        const active = document.getElementById(STEPS[pipeIndex]);
+        active.style.opacity = '1';
+        active.style.transform = 'scale(1.06)';
+        pipeIndex = (pipeIndex + 1) % STEPS.length;
+      }, 700);
+    }
+
+    function stopPipeline() {
+      clearInterval(pipeInterval);
+      document.getElementById('pipeline').style.display = 'none';
+      STEPS.forEach(id => {
+        const el = document.getElementById(id);
+        el.style.opacity = '0.25';
+        el.style.transform = 'scale(1)';
+      });
+    }
+
+    /* ── Markdown renderer ─────────────────────────────────────────────────── */
     function renderMarkdown(text) {
       return text
-        // Step 1: Escape HTML characters first to avoid XSS
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        // Step 2: Bold — **text** → <strong>text</strong>
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        // Step 3: Headings (### before ## before # to match longest first)
         .replace(/^### (.+)$/gm, '<h3>$1</h3>')
         .replace(/^## (.+)$/gm,  '<h2>$1</h2>')
         .replace(/^# (.+)$/gm,   '<h1>$1</h1>')
-        // Step 4: Bullet and numbered list items → <li>
         .replace(/^\s*\*\s+(.+)$/gm,    '<li>$1</li>')
         .replace(/^\s*\d+\.\s+(.+)$/gm, '<li>$1</li>')
-        // Step 5: Wrap all <li> blocks in a <ul>
         .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
-        // Step 6: Double newlines → paragraph break
         .replace(/\n{2,}/g, '</p><p>')
-        // Step 7: Wrap any remaining plain-text lines in <p>
         .replace(/^(?!<[hul]|<\/[hul]|<li|<p)(.+)$/gm, '<p>$1</p>');
     }
 
-    /**
-     * generateNote()
-     *
-     * Called when the user clicks "Generate" or presses Enter.
-     * Sends the topic to the FastAPI backend, then renders the response.
-     *
-     * UI state transitions:
-     *   idle → loading (spinner on, button disabled, results hidden)
-     *        → success (results shown with rendered markdown)
-     *        → error   (error box shown with message)
-     *        → idle    (button re-enabled, spinner off)
-     */
+    /* ── Main handler ──────────────────────────────────────────────────────── */
     async function generateNote() {
       const topic = document.getElementById('topicInput').value.trim();
-      if (!topic) return;  // Do nothing if the input is empty
+      if (!topic) return;
 
-      // Grab UI elements
       const btn     = document.getElementById('generateBtn');
-      const spinner = document.getElementById('spinner');
       const results = document.getElementById('results');
       const error   = document.getElementById('error');
 
-      // ── Enter loading state ───────────────────────────────────────────────
-      btn.disabled = true;              // Prevent double-clicks
-      spinner.style.display = 'block'; // Show spinner
-      results.classList.add('hidden'); // Hide previous results
-      error.style.display = 'none';    // Hide previous errors
+      btn.disabled = true;
+      startPipeline();
+      results.classList.add('hidden');
+      error.style.display = 'none';
 
       try {
-        // POST the topic to the backend API as JSON
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: topic }),  // Matches NoteRequest.text
+          body: JSON.stringify({ text: topic }),
         });
 
-        // Treat any non-2xx HTTP status as an error
         if (!res.ok) throw new Error(`Server error: ${res.status}`);
 
-        const data = await res.json();  // Parse the NoteResponse JSON
+        const data = await res.json();
 
-        // Render each field through the markdown converter and inject into DOM
         document.getElementById('outline').innerHTML = renderMarkdown(data.outline);
         document.getElementById('notes').innerHTML   = renderMarkdown(data.notes);
         document.getElementById('summary').innerHTML = renderMarkdown(data.summary);
 
-        results.classList.remove('hidden');  // Show the results panel
+        results.classList.remove('hidden');
 
       } catch (err) {
-        // Show the error message (network failure, server error, etc.)
-        error.textContent    = err.message;
-        error.style.display  = 'block';
+        error.textContent   = err.message;
+        error.style.display = 'block';
 
       } finally {
-        // Always reset the loading state regardless of success or failure
-        btn.disabled         = false;
-        spinner.style.display = 'none';
+        btn.disabled = false;
+        stopPipeline();
       }
     }
 
-    // Allow the user to submit by pressing Enter in the input field
     document.getElementById('topicInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') generateNote();
     });

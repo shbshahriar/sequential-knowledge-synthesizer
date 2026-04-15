@@ -21,6 +21,6 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 def get_llm():
     """Return a configured Gemini chat model instance."""
     return ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-3.1-flash-lite-preview",
         temperature=0.7   # 0 = deterministic, 1 = more creative
     )
