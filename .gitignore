@@ -16,6 +16,9 @@ __pycache__/
 # Planning docs (local only)
 plan.md
 
+# Local description drafts
+descriptions.txt
+
 # OS
 .DS_Store
 Thumbs.db
