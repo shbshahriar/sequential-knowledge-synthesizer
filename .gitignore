@@ -1,0 +1,21 @@
+# Credentials & secrets
+.env
+
+# Virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# uv cache
+.uv/
+
+# Planning docs (local only)
+plan.md
+
+# OS
+.DS_Store
+Thumbs.db
